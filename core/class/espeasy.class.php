@@ -24,7 +24,10 @@ class espeasy extends eqLogic {
 
   public static function sendCommand( $ip, $value ) {
     $url = 'http://' . $ip . '/control?cmd=' . $value;
-    $retour = file_get_contents($url);
+    $retour = @file_get_contents(str_replace(' ', '%20', $url), false, stream_context_create(array('http' => array('timeout' => 10))));
+    if ($retour === false) {
+      log::add('espeasy', 'error', __('Pas de réponse de ', __FILE__) . $url);
+    }
   }
 
   public static function deamon_info() {
@@ -52,9 +55,9 @@ class espeasy extends eqLogic {
     $log = log::getLogLevel('espeasy');
     $sensor_path = realpath(dirname(__FILE__) . '/../../resources');
 
-    $cmd = 'nice -n 19 node ' . $sensor_path . '/espeasy.js ' . config::byKey('internalAddr') . ' ' . $url . ' ' . $log;
+    $cmd = 'nice -n 19 node ' . $sensor_path . '/espeasy.js ' . escapeshellarg(config::byKey('internalAddr')) . ' ' . escapeshellarg($url) . ' ' . escapeshellarg($log);
 
-    log::add('espeasy', 'debug', 'Lancement démon espeasy : ' . $cmd);
+    log::add('espeasy', 'debug', 'Lancement démon espeasy sur ' . config::byKey('internalAddr'));
 
     $result = exec('nohup ' . $cmd . ' >> ' . log::getPathToLog('espeasy_node') . ' 2>&1 &');
     if (strpos(strtolower($result), 'error') !== false || strpos(strtolower($result), 'traceback') !== false) {

@@ -37,7 +37,7 @@ if (!is_object($elogic)) {
 	$elogic->setEqType_name('espeasy');
 	$elogic->setLogicalId($ip);
 	$elogic->setName($device);
-	$elogic->setIsEnable(true);
+	$elogic->setIsEnable(1);
 	$elogic->setConfiguration('ip',$ip);
 	$elogic->setConfiguration('device',$device);
 	$elogic->save();

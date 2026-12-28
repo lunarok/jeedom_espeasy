@@ -9,10 +9,18 @@ process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
 
 function answer(req, res) {
     var ipString = req.connection.remoteAddress;
-    var decodeUrl = decodeURIComponent(req.url).replace(/[/]/g,"");
+    var decodeUrl;
+    try {
+        decodeUrl = decodeURIComponent(req.url).replace(/[/]/g,"");
+    } catch (e) {
+        console.log((new Date()) + " - Invalid request from " + ipString);
+        res.writeHead(400);
+        res.end();
+        return;
+    }
     if (loglevel <= 200) {console.log("We have got a request for " + decodeUrl + " from " + ipString);} // INFO
     urlj = urlJeedom + "&" + decodeUrl+ "&ip=" + ipString;
-    if (loglevel <= 100) {console.log("Calling Jeedom " + urlj);} // DEBUG
+    if (loglevel <= 100) {console.log("Calling Jeedom " + urlj.replace(/apikey=[^&]*/, "apikey=***"));} // DEBUG
   	request({
   		url: urlj,
   		method: 'PUT',
