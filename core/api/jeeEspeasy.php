@@ -24,6 +24,11 @@ if (!jeedom::apiAccess(init('apikey'), 'espeasy')) {
 
 $device = init('device');
 $ip = init('ip');
+// L'ESP peut donner sa propre adresse (%ip%). Elle est utilisée à la place de celle de la connexion,
+// identique pour tous les ESP derrière un NAT (Docker en mode bridge par exemple).
+if (filter_var(init('unitIp'), FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) && init('unitIp') != '0.0.0.0') {
+	$ip = init('unitIp');
+}
 $taskid = init('taskid');
 $cmd = init('cmd');
 $value = init('value');
