@@ -30,6 +30,36 @@ class espeasy extends eqLogic {
     }
   }
 
+  /**
+   * Adresses IPv4 de la machine, sans la boucle locale que les ESP ne peuvent pas joindre
+   */
+  public static function getLocalAddresses() {
+    $return = array();
+    if (function_exists('net_get_interfaces')) {
+      foreach ((array) net_get_interfaces() as $interface) {
+        foreach ((isset($interface['unicast']) ? $interface['unicast'] : array()) as $unicast) {
+          if (isset($unicast['address'])) {
+            $return[] = $unicast['address'];
+          }
+        }
+      }
+    } else {
+      $return = preg_split('/\s+/', trim((string) shell_exec('hostname -I')));
+    }
+    $return = array_filter($return, function ($_ip) {
+      return filter_var($_ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) && strpos($_ip, '127.') !== 0;
+    });
+    return array_values(array_unique($return));
+  }
+
+  /**
+   * Adresse sur laquelle le démon écoute : celle choisie dans la configuration, sinon l'adresse interne de Jeedom
+   */
+  public static function getListenAddress() {
+    $addr = trim((string) config::byKey('listenAddr', 'espeasy', ''));
+    return ($addr != '') ? $addr : trim((string) config::byKey('internalAddr'));
+  }
+
   public static function deamon_info() {
     $return = array();
     $return['log'] = 'espeasy_node';
@@ -48,6 +78,11 @@ class espeasy extends eqLogic {
     if ($deamon_info['launchable'] != 'ok') {
       throw new Exception(__('Veuillez vérifier la configuration', __FILE__));
     }
+    $listen = self::getListenAddress();
+    $locals = self::getLocalAddresses();
+    if (count($locals) > 0 && filter_var($listen, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) && $listen != '0.0.0.0' && strpos($listen, '127.') !== 0 && !in_array($listen, $locals)) {
+      throw new Exception(__('Cette adresse n\'existe pas ou plus sur la machine, choisissez-en une autre dans la configuration du plugin', __FILE__) . ' : ' . $listen);
+    }
     log::add('espeasy', 'info', 'Lancement du démon espeasy');
 
     $url = network::getNetworkAccess('internal', 'proto:127.0.0.1:port:comp') . '/plugins/espeasy/core/api/jeeEspeasy.php?apikey=' . jeedom::getApiKey('espeasy');
@@ -55,9 +90,9 @@ class espeasy extends eqLogic {
     $log = log::getLogLevel('espeasy');
     $sensor_path = realpath(dirname(__FILE__) . '/../../resources');
 
-    $cmd = 'nice -n 19 node ' . $sensor_path . '/espeasy.js ' . escapeshellarg(config::byKey('internalAddr')) . ' ' . escapeshellarg($url) . ' ' . escapeshellarg($log);
+    $cmd = 'nice -n 19 node ' . $sensor_path . '/espeasy.js ' . escapeshellarg($listen) . ' ' . escapeshellarg($url) . ' ' . escapeshellarg($log);
 
-    log::add('espeasy', 'debug', 'Lancement démon espeasy sur ' . config::byKey('internalAddr'));
+    log::add('espeasy', 'debug', 'Lancement démon espeasy sur ' . $listen);
 
     $result = exec('nohup ' . $cmd . ' >> ' . log::getPathToLog('espeasy_node') . ' 2>&1 &');
     if (strpos(strtolower($result), 'error') !== false || strpos(strtolower($result), 'traceback') !== false) {
