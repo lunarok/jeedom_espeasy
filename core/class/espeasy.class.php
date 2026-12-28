@@ -22,9 +22,19 @@ require_once dirname(__FILE__) . '/../../../../core/php/core.inc.php';
 
 class espeasy extends eqLogic {
 
+  /**
+   * Encode les caractères qui couperaient ou fausseraient l'adresse (espace, #, &, accents...).
+   * Ce qui est déjà encodé (%20) n'est pas modifié.
+   */
+  public static function encodeValue($_value) {
+    return preg_replace_callback('/%(?![0-9A-Fa-f]{2})|[^\x21-\x7e]|[#&"<>]/', function ($_match) {
+      return rawurlencode($_match[0]);
+    }, (string) $_value);
+  }
+
   public static function sendCommand( $ip, $value ) {
-    $url = 'http://' . $ip . '/control?cmd=' . $value;
-    $retour = @file_get_contents(str_replace(' ', '%20', $url), false, stream_context_create(array('http' => array('timeout' => 10))));
+    $url = 'http://' . $ip . '/control?cmd=' . self::encodeValue($value);
+    $retour = @file_get_contents($url, false, stream_context_create(array('http' => array('timeout' => 10))));
     if ($retour === false) {
       log::add('espeasy', 'error', __('Pas de réponse de ', __FILE__) . $url);
     }
@@ -151,7 +161,8 @@ class espeasyCmd extends cmd {
       return $this->getConfiguration('value');
       break;
       case 'action' :
-      $request = $this->getConfiguration('request');
+      // remplace les commandes Jeedom intégrées (#[Objet][Equipement][Commande]#) par leur valeur
+      $request = cmd::cmdToValue($this->getConfiguration('request'));
       switch ($this->getSubType()) {
         case 'slider':
         $request = str_replace('#slider#', $_options['slider'], $request);
