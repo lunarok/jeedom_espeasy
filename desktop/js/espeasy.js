@@ -232,7 +232,11 @@ if (init(_cmd.type) == 'action') {
   tr += '<span class="subType" subType="' + init(_cmd.subType) + '"></span>';
   tr += '</td>';
   tr += '<td>';
+  tr += '<div class="input-group">';
   tr += '<input class="cmdAttr form-control input-sm" data-l1key="configuration" data-l2key="request">';
+  tr += '<span class="input-group-btn">';
+  tr += '<a class="btn btn-default btn-sm listEquipementInfo" data-input="request" title="{{Insérer la valeur d\'une commande}}"><i class="fas fa-list-alt"></i></a>';
+  tr += '</span></div>';
   tr += '</td><td>';
   tr += '<span class="cmdAttr"  data-l1key="configuration" data-l2key="value"></span>';
   tr += '</td><td>';
