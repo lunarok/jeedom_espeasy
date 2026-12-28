@@ -52,8 +52,13 @@ function answer(req, res) {
 // Create the HTTP server
 var server = http.createServer(answer);
 
-// Turn server on - now listening for requests on localIP and port
-server.listen(8121, ipaddr);
+server.on('error', function (error) {
+    console.log((new Date()) + " - Error : cannot listen on " + ipaddr + ":8121 (" + error.code + ")");
+    process.exit(1);
+});
 
-// print message to terminal that server is running
-console.log('Server running');
+// Turn server on - now listening for requests on localIP and port
+server.listen(8121, ipaddr, function () {
+    // print message to terminal that server is running
+    console.log('Server running');
+});

@@ -30,10 +30,32 @@ if (!isConnect()) {
     <fieldset>
 
       <div class="form-group">
+        <label class="col-lg-4 control-label">{{Adresse d'écoute du démon}} :</label>
+        <div class="col-lg-4">
+          <select class="configKey form-control" data-l1key="listenAddr">
+            <?php
+              echo '<option value="">{{Automatique}} (' . htmlspecialchars(config::byKey('internalAddr')) . ')</option>';
+              $addresses = espeasy::getLocalAddresses();
+              $current = config::byKey('listenAddr', 'espeasy', '');
+              if ($current != '' && $current != '0.0.0.0' && !in_array($current, $addresses)) {
+                echo '<option value="' . htmlspecialchars($current) . '">' . htmlspecialchars($current) . ' ({{absente de la machine}})</option>';
+              }
+              foreach ($addresses as $address) {
+                echo '<option value="' . $address . '">' . $address . '</option>';
+              }
+            ?>
+            <option value="0.0.0.0">{{Toutes les interfaces}}</option>
+          </select>
+          <span class="help-block">{{Relancez le démon après un changement. Avec Docker en mode bridge, choisissez toutes les interfaces.}}</span>
+        </div>
+      </div>
+
+      <div class="form-group">
         <label class="col-lg-4 control-label">{{IP Controleur à saisir dans ESPeasy (onglet config)}} :</label>
         <div class="col-lg-4">
           <?php
-            echo config::byKey('internalAddr');
+            $listen = espeasy::getListenAddress();
+            echo htmlspecialchars(($listen == '0.0.0.0') ? config::byKey('internalAddr') : $listen);
           ?>
         </div>
       </div>
