@@ -47,7 +47,8 @@ if (!isConnect()) {
 
       <div class="form-group">
         <label class="col-lg-4 control-label">{{Publish template à saisir dans ESPeasy (onglet tools, puis bouton advanced)}} :</label>
-        <div class="col-lg-4">device=%sysname%&taskid=%id%&cmd=%valname%&value=%value%
+        <div class="col-lg-4">device=%sysname%&taskid=%id%&cmd=%valname%&value=%value%&unitIp=%ip%
+          <span class="help-block">{{unitIp=%ip% est nécessaire si Jeedom est dans un Docker en mode bridge ou derrière un NAT. Les ESP déjà configurés sans ce paramètre continuent de fonctionner.}}</span>
         </div>
       </div>
 
